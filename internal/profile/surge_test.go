@@ -81,3 +81,16 @@ func TestSurgeIncludeAllProxies(t *testing.T) {
 		})
 	}
 }
+
+func TestSurgeApostropheInPolicyName(t *testing.T) {
+	p, warns, err := FromSurge([]byte("[Proxy]\nDad's phone = http, example.invalid, 8080\n[Proxy Group]\nAll = select, Dad's phone, DIRECT\n[Rule]\nDOMAIN,example.invalid,Dad's phone // comment\nFINAL,All\n"))
+	if err != nil || len(warns) != 0 {
+		t.Fatalf("error %v, warnings %v", err, warns)
+	}
+	if len(p.Groups) != 1 || len(p.Groups[0].Proxies) != 2 || p.Groups[0].Proxies[0] != "Dad's phone" {
+		t.Fatalf("groups are %+v", p.Groups)
+	}
+	if len(p.Rules) != 2 || !strings.HasSuffix(p.Rules[0], ",Dad's phone") {
+		t.Fatalf("rules are %q", p.Rules)
+	}
+}

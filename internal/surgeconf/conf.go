@@ -5,11 +5,22 @@ import (
 	"fmt"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 type Entry struct {
 	Section, Key, Value string
 	Line                int
+}
+
+// opensQuote reports whether s[i] starts a quoted value. An apostrophe right
+// after a letter or digit belongs to a name: Dad's, Kids'.
+func opensQuote(s string, i int) bool {
+	if s[i] != '\'' {
+		return s[i] == '"'
+	}
+	before, _ := utf8.DecodeLastRuneInString(s[:i])
+	return !unicode.IsLetter(before) && !unicode.IsDigit(before)
 }
 
 // Fields splits comma-separated fields while preserving quoted commas.
@@ -29,7 +40,7 @@ func Fields(s string) ([]string, error) {
 			}
 			continue
 		}
-		if c == '"' || c == '\'' {
+		if opensQuote(s, i) {
 			quote = c
 		}
 		if c == ',' {
@@ -66,7 +77,7 @@ func uncomment(s string) string {
 			}
 			continue
 		}
-		if c == '"' || c == '\'' {
+		if opensQuote(s, i) {
 			q = c
 			continue
 		}
